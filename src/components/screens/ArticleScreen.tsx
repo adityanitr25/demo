@@ -7,13 +7,20 @@ import {
   ExternalLink,
   Hash,
   Sparkles,
+  Heart,
 } from "lucide-react";
 import { useAppContext } from "../../components/contexts/AppContext";
 import { aiService } from "../../components/services/aiService";
 
 export const ArticleScreen: React.FC = () => {
-  const { selectedArticle, summaries, setScreen, regenerateSimplification } =
-    useAppContext();
+  const {
+    selectedArticle,
+    summaries,
+    wishlist,
+    setScreen,
+    toggleWishlist,
+    regenerateSimplification,
+  } = useAppContext();
 
   const [isGeneratingSimplification, setIsGeneratingSimplification] =
     useState(false);
@@ -77,6 +84,7 @@ export const ArticleScreen: React.FC = () => {
 
   const summary = summaries[selectedArticle.id];
   const simplifiedContent = summary?.simplifiedContent;
+  const isInWishlist = wishlist.includes(selectedArticle.id);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
@@ -91,16 +99,31 @@ export const ArticleScreen: React.FC = () => {
             <span className="text-gray-600 font-medium">Back to Feed</span>
           </button>
 
-          <button
-            onClick={handleRegenerate}
-            disabled={isGeneratingSimplification}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
-            title="Regenerate simplification"
-          >
-            <RefreshCw
-              className={`w-5 h-5 text-gray-600 ${isGeneratingSimplification ? "animate-spin" : ""}`}
-            />
-          </button>
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => toggleWishlist(selectedArticle.id)}
+              className={`p-2 rounded-lg transition-colors ${
+                isInWishlist
+                  ? "bg-red-100 text-red-600 hover:bg-red-200"
+                  : "hover:bg-gray-100 text-gray-400 hover:text-red-500"
+              }`}
+              title={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+            >
+              <Heart
+                className={`w-5 h-5 ${isInWishlist ? "fill-current" : ""}`}
+              />
+            </button>
+            <button
+              onClick={handleRegenerate}
+              disabled={isGeneratingSimplification}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+              title="Regenerate simplification"
+            >
+              <RefreshCw
+                className={`w-5 h-5 text-gray-600 ${isGeneratingSimplification ? "animate-spin" : ""}`}
+              />
+            </button>
+          </div>
         </div>
       </div>
 

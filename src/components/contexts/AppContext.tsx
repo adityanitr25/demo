@@ -15,6 +15,10 @@ interface AppContextType extends AppState {
   refreshFeed: () => Promise<void>;
   regenerateSummary: (articleId: string) => Promise<void>;
   regenerateSimplification: (articleId: string) => Promise<void>;
+  toggleWishlist: (articleId: string) => void;
+  setFilter: (filterType: keyof AppState["filters"], value: string) => void;
+  clearFilters: () => void;
+  getFilteredArticles: () => NewsArticle[];
   totalPages: number;
   hasMorePages: boolean;
 }
@@ -35,13 +39,25 @@ type Action =
   | {
       type: "UPDATE_SIMPLIFIED_CONTENT";
       payload: { articleId: string; content: string };
-    };
+    }
+  | { type: "TOGGLE_WISHLIST"; payload: string }
+  | {
+      type: "SET_FILTER";
+      payload: { filterType: keyof AppState["filters"]; value: string };
+    }
+  | { type: "CLEAR_FILTERS" };
 
 const initialState: AppState = {
   currentScreen: "load",
   articles: [],
   summaries: {},
   selectedArticle: null,
+  wishlist: [],
+  filters: {
+    category: "",
+    source: "",
+    dateRange: "all",
+  },
   currentPage: 1,
   isLoading: false,
   isRefreshing: false,
@@ -93,6 +109,31 @@ const appReducer = (state: AppState, action: Action): AppState => {
             ...state.summaries[action.payload.articleId],
             simplifiedContent: action.payload.content,
           },
+        },
+      };
+    case "TOGGLE_WISHLIST":
+      const isInWishlist = state.wishlist.includes(action.payload);
+      return {
+        ...state,
+        wishlist: isInWishlist
+          ? state.wishlist.filter((id) => id !== action.payload)
+          : [...state.wishlist, action.payload],
+      };
+    case "SET_FILTER":
+      return {
+        ...state,
+        filters: {
+          ...state.filters,
+          [action.payload.filterType]: action.payload.value,
+        },
+      };
+    case "CLEAR_FILTERS":
+      return {
+        ...state,
+        filters: {
+          category: "",
+          source: "",
+          dateRange: "all",
         },
       };
     default:
@@ -221,6 +262,64 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
+  const toggleWishlist = (articleId: string) => {
+    dispatch({ type: "TOGGLE_WISHLIST", payload: articleId });
+  };
+
+  const setFilter = (filterType: keyof AppState["filters"], value: string) => {
+    dispatch({ type: "SET_FILTER", payload: { filterType, value } });
+  };
+
+  const clearFilters = () => {
+    dispatch({ type: "CLEAR_FILTERS" });
+  };
+
+  const getFilteredArticles = (): NewsArticle[] => {
+    let filtered = [...state.articles];
+
+    // Filter by category
+    if (state.filters.category) {
+      filtered = filtered.filter((article) =>
+        article.category
+          .toLowerCase()
+          .includes(state.filters.category.toLowerCase())
+      );
+    }
+
+    // Filter by source
+    if (state.filters.source) {
+      filtered = filtered.filter((article) =>
+        article.source
+          .toLowerCase()
+          .includes(state.filters.source.toLowerCase())
+      );
+    }
+
+    // Filter by date range
+    if (state.filters.dateRange !== "all") {
+      const now = new Date();
+      const filterDate = new Date();
+
+      switch (state.filters.dateRange) {
+        case "today":
+          filterDate.setHours(0, 0, 0, 0);
+          break;
+        case "week":
+          filterDate.setDate(now.getDate() - 7);
+          break;
+        case "month":
+          filterDate.setMonth(now.getMonth() - 1);
+          break;
+      }
+
+      filtered = filtered.filter(
+        (article) => new Date(article.publishedAt) >= filterDate
+      );
+    }
+
+    return filtered;
+  };
+
   const totalPages = getTotalPages();
   const hasMorePages = state.currentPage < totalPages;
 
@@ -236,6 +335,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         refreshFeed,
         regenerateSummary,
         regenerateSimplification,
+        toggleWishlist,
+        setFilter,
+        clearFilters,
+        getFilteredArticles,
         totalPages,
         hasMorePages,
       }}
